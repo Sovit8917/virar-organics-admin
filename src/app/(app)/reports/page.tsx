@@ -1,7 +1,7 @@
 import { requireAccess } from '@/lib/session';
 import { ACCESS } from '@/lib/permissions';
 import { attempt } from '@/lib/api/server';
-import { countBy, dailySeries, fetchOrdersSince, isRevenue, topProducts } from '@/lib/analytics';
+import { countBy, dailySeries, fetchOrdersSince, isRevenue, istStartOfDaysAgo, topProducts } from '@/lib/analytics';
 import { formatCurrency, humanize } from '@/lib/format';
 import { Card, CardHeader, PageHeader, StatCard } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
@@ -22,9 +22,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const days = Number(sp.range) || 30;
   const to = new Date();
-  const from = new Date();
-  from.setDate(from.getDate() - (days - 1));
-  from.setHours(0, 0, 0, 0);
+  const from = istStartOfDaysAgo(days - 1, to);
 
   const res = await attempt(fetchOrdersSince(from));
   return (

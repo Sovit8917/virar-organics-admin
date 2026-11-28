@@ -4,7 +4,7 @@ import { requireAccess } from '@/lib/session';
 import { ACCESS, has, hasAny } from '@/lib/permissions';
 import { apiGet, apiList, attempt } from '@/lib/api/server';
 import type { DashboardSummary, Lead, Order } from '@/lib/api/types';
-import { dailySeries, fetchOrdersSince, isRevenue, leadCounts } from '@/lib/analytics';
+import { dailySeries, fetchOrdersSince, isRevenue, istStartOfDaysAgo, leadCounts } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { Card, CardHeader, PageHeader, StatCard } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
@@ -22,9 +22,8 @@ export default async function DashboardPage() {
 }
 
 async function AdminDashboard({ canLeads, canOrders }: { canLeads: boolean; canOrders: boolean }) {
-  const since = new Date();
-  since.setDate(since.getDate() - 29);
-  since.setHours(0, 0, 0, 0);
+  const today = new Date();
+  const since = istStartOfDaysAgo(29, today);
 
   const [summary, ordersRes, leadsRes] = await Promise.all([
     attempt(apiGet<DashboardSummary>('admin/dashboard')),
@@ -34,7 +33,6 @@ async function AdminDashboard({ canLeads, canOrders }: { canLeads: boolean; canO
 
   if (!summary.ok) return <ErrorState error={summary.error} />;
   const s = summary.data;
-  const today = new Date();
 
   return (
     <>

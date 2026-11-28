@@ -31,13 +31,30 @@ export async function fetchOrdersSince(since: Date): Promise<{ orders: Order[]; 
 /** Same revenue rule as the backend dashboard: PAID payment on a non-cancelled order. */
 export const isRevenue = (o: Order) => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED';
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const IST_TIMEZONE = 'Asia/Kolkata';
+const DAY_MS = 86_400_000;
+
+const istDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: IST_TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export const istDayKey = (d: Date) => istDayFormatter.format(d);
+
+export const istStartOfDaysAgo = (daysAgo: number, now = new Date()) => {
+  const todayStart = new Date(`${istDayKey(now)}T00:00:00.000+05:30`);
+  return new Date(todayStart.getTime() - daysAgo * DAY_MS);
+};
 
 export function dailySeries(orders: Order[], from: Date, to: Date, pick: (o: Order) => number) {
   const map = new Map<string, number>();
-  for (const d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) map.set(dayKey(d), 0);
+  for (let t = from.getTime(); t <= to.getTime(); t += DAY_MS) {
+    map.set(istDayKey(new Date(t)), 0);
+  }
   for (const o of orders) {
-    const k = dayKey(new Date(o.createdAt));
+    const k = istDayKey(new Date(o.createdAt));
     if (map.has(k)) map.set(k, (map.get(k) ?? 0) + pick(o));
   }
   return [...map.entries()].map(([k, value]) => {
